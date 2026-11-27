@@ -1,0 +1,8 @@
+{
+  "name": "LootBeams",
+  "entry": "LootBeams.dll",
+  "version": "1.0.0",
+  "type": "native",
+  "platform": "client",
+  "description": "Rarity-colored rotating light beams and sneak/look nametags above dropped items."
+}

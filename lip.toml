@@ -1,0 +1,22 @@
+format = 4
+id = "github.com/sh-ayu/LootBeams"
+version = "1.0.0"
+
+[info]
+name = "LootBeams"
+description = "LeviLamina client mod inspired by Loot Beams: renders rarity-colored rotating light beams above dropped items with close-range fadeout and sneak/look item nametags."
+tags = ["visual", "utility"]
+logo = "https://raw.githubusercontent.com/sh-ayu/LootBeams/main/assets/icon.png"
+
+[[variants.""]]
+side = "client"
+platform = "win-x64"
+preserve = ["mods/LootBeams/config/"]
+
+[variants."".deps]
+"github.com/LiteLDev/LeviLamina#client" = "26.60.*"
+
+[[variants."".assets]]
+type = "zip"
+urls = ["https://{{id}}/releases/download/v{{version}}/LootBeams-client-windows-x64.zip"]
+place = [{ src = "LootBeams/", dest = "mods/LootBeams/" }]

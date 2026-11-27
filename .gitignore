@@ -1,0 +1,6 @@
+.xmake/
+build/
+bin/
+release/
+sdk/
+*.user
