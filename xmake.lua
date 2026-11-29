@@ -65,7 +65,7 @@ target("LootBeams")
     add_rules("@levibuildscript/modpacker", {
         modName = "LootBeams",
         modFile = "LootBeams.dll",
-        modVersion = "1.0.0",
+        modVersion = "1.0.1",
         modPlatform = "client"
     })
     add_files("src/*.cpp")
