@@ -146,7 +146,8 @@ std::string stripFormatting(std::string_view text) {
     std::string                out;
     out.reserve(text.size());
     for (std::size_t i = 0; i < text.size();) {
-        if (i + section.size() < text.size() && text.substr(i, section.size()) == section) {
+        if (i + section.size() < text.size() && text.substr(i, section.size()) == section
+            && static_cast<unsigned char>(text[i + section.size()]) < 0x80) {
             i += section.size() + 1;
             continue;
         }
@@ -215,7 +216,10 @@ void drawBeams(LevelRendererPlayer const* renderer, BaseActorRenderContext& cont
     std::vector<Nametag> tags;
 
     for (auto* actor : player->getLevel().getRuntimeActorList()) {
-        if (!actor || !actor->isType(ActorType::ItemEntity) || &actor->getDimension() != &dimension) continue;
+        if (!actor || actor->mRemoved || !actor->isType(ActorType::ItemEntity) || !actor->mDimension->lock()
+            || &actor->getDimension() != &dimension) {
+            continue;
+        }
         if (actor->isInvisible()) continue;
 
         auto const  position        = actor->getInterpolatedPosition(context.mFrameAlpha);
@@ -568,30 +572,34 @@ LL_TYPE_INSTANCE_HOOK(
 ) {
     origin(camera, alpha);
     if (!active.load()) return;
-    std::lock_guard lock(overlayMutex);
-    waitingCamera.reset();
-    if (camera.viewMatrixStack->stack->empty() || camera.projectionMatrixStack->stack->empty()) return;
+    try {
+        std::lock_guard lock(overlayMutex);
+        waitingCamera.reset();
+        if (camera.viewMatrixStack->stack->empty() || camera.projectionMatrixStack->stack->empty()) return;
 
-    auto const& view       = *camera.viewMatrixStack->top()._m;
-    auto const& projection = *camera.projectionMatrixStack->top()._m;
-    float const x          = projection[0][0];
-    float const y          = projection[1][1];
-    if (!std::isfinite(x) || !std::isfinite(y) || x <= 0.0f || y <= 0.0f
-        || !(std::abs(projection[2][3] + 1.0f) < 0.001f && std::abs(projection[3][3]) < 0.001f
-             && std::abs(projection[2][0]) < 0.001f && std::abs(projection[2][1]) < 0.001f)) {
-        return;
+        auto const& view       = *camera.viewMatrixStack->top()._m;
+        auto const& projection = *camera.projectionMatrixStack->top()._m;
+        float const x          = projection[0][0];
+        float const y          = projection[1][1];
+        if (!std::isfinite(x) || !std::isfinite(y) || x <= 0.0f || y <= 0.0f
+            || !(std::abs(projection[2][3] + 1.0f) < 0.001f && std::abs(projection[3][3]) < 0.001f
+                 && std::abs(projection[2][0]) < 0.001f && std::abs(projection[2][1]) < 0.001f)) {
+            return;
+        }
+
+        waitingCamera = CameraFrame{
+            this,
+            Clock::now(),
+            { view[0][0],  view[1][0],  view[2][0]},
+            { view[0][1],  view[1][1],  view[2][1]},
+            {-view[0][2], -view[1][2], -view[2][2]},
+            x,
+            y,
+            {}
+        };
+    } catch (...) {
+        // Never let camera capture disturb the game render pipeline.
     }
-
-    waitingCamera = CameraFrame{
-        this,
-        Clock::now(),
-        { view[0][0],  view[1][0],  view[2][0]},
-        { view[0][1],  view[1][1],  view[2][1]},
-        {-view[0][2], -view[1][2], -view[2][2]},
-        x,
-        y,
-        {}
-    };
 }
 
 LL_TYPE_INSTANCE_HOOK(
@@ -609,6 +617,10 @@ LL_TYPE_INSTANCE_HOOK(
     } catch (std::exception const& error) {
         if (!renderErrorLogged.exchange(true)) {
             ll::mod::NativeMod::current()->getLogger().error("LootBeams rendering failed: {}", error.what());
+        }
+    } catch (...) {
+        if (!renderErrorLogged.exchange(true)) {
+            ll::mod::NativeMod::current()->getLogger().error("LootBeams rendering failed: unknown exception");
         }
     }
 }
