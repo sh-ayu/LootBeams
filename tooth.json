@@ -2,7 +2,7 @@
   "format_version": 3,
   "format_uuid": "289f771f-2c9a-4d73-9f3f-8492495a924d",
   "tooth": "github.com/sh-ayu/LootBeams",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "info": {
     "name": "LootBeams",
     "description": "LeviLamina client mod inspired by Loot Beams: renders rarity-colored rotating light beams above dropped items with close-range fadeout and sneak/look item nametags.",
